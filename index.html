@@ -121,13 +121,16 @@
     }
     @media (hover:none) {
       main { transition:none; }
-      .tile.hot { transform:scale(1.025); }
+      .tile.hot { transform:scale(1.05); }
+      main:has(> .tile:is(.hot,.pop)) > .tile:not(.hot,.pop) { transform:scale(.95); }
     }
     body { overscroll-behavior:none; }
     html { overscroll-behavior:none; }
     .portal i { position:absolute; inset:0; transform-origin:0 0; will-change:transform; }
     .portal svg, .portal div { position:relative; }
-    #trail { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:8; }
+    .own-cursor, .own-cursor * { cursor:none !important; }
+    #cursor { display:none; position:fixed; left:0; top:0; width:20px; height:20px; z-index:20; pointer-events:none; mix-blend-mode:difference; }
+    #cursor svg { display:block; fill:none; stroke:#fff; stroke-width:3.4; }
   </style>
 </head>
 <body>
@@ -237,39 +240,40 @@
       el.addEventListener('pointerup', e => e.pointerType === 'touch' && off());
       el.addEventListener('click', () => navigator.vibrate?.(25));
     });
-    // след за пальцем + плитка под пальцем оживает
-    if (!reduce) {
-      const cv = document.body.appendChild(document.createElement('canvas')), g = cv.getContext('2d');
-      cv.id = 'trail';
-      const LIFE = 350;
-      let pts = [], raf = 0, under = null;
-      const size = () => { cv.width = innerWidth; cv.height = innerHeight; };
-      size(); addEventListener('resize', size);
-      const draw = () => {
-        const now = performance.now();
-        pts = pts.filter(p => now - p.t < LIFE);
-        g.clearRect(0, 0, cv.width, cv.height);
-        g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-        g.lineCap = 'round';
-        for (let i = 1; i < pts.length; i++) {
-          if (pts[i].start) continue;
-          const k = 1 - (now - pts[i].t) / LIFE;
-          g.globalAlpha = k; g.lineWidth = 1 + 7 * k;
-          g.beginPath(); g.moveTo(pts[i - 1].x, pts[i - 1].y); g.lineTo(pts[i].x, pts[i].y); g.stroke();
-        }
-        raf = pts.length ? requestAnimationFrame(draw) : 0;
-      };
-      const move = (e, start) => {
-        const { clientX: x, clientY: y } = e.touches[0];
-        pts.push({ x, y, start, t: performance.now() });
-        raf ||= requestAnimationFrame(draw);
-        const el = document.elementFromPoint(x, y)?.closest('.tile') || null;
-        if (el !== under) { under?.classList.remove('hot'); el?.classList.add('hot'); under = el; }
-      };
-      const end = () => { under?.classList.remove('hot'); under = null; };
-      addEventListener('touchstart', e => move(e, true), { passive: true });
-      addEventListener('touchmove', e => move(e, false), { passive: true });
-      addEventListener('touchend', end); addEventListener('touchcancel', end);
+    // палец по экрану: кнопка под ним оживает, как под курсором
+    let under = null;
+    const move = e => {
+      const el = document.elementFromPoint(e.touches[0].clientX, e.touches[0].clientY)?.closest('.tile') || null;
+      if (el !== under) under?.classList.remove('hot');
+      el?.classList.add('hot'); under = el;
+    };
+    const end = () => { under?.classList.remove('hot'); under = null; };
+    addEventListener('touchstart', move, { passive: true });
+    addEventListener('touchmove', move, { passive: true });
+    addEventListener('touchend', end); addEventListener('touchcancel', end);
+
+    // курсор-крестик (только мышь)
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      const c = document.body.appendChild(document.createElement('div'));
+      c.id = 'cursor'; c.setAttribute('aria-hidden', 'true');
+      c.innerHTML = '<svg viewBox="0 0 20 20"><path d="M3 3 17 17M17 3 3 17"/></svg>';
+      document.documentElement.classList.add('own-cursor');
+      const STEPS = [0, 10, 0, -12];
+      let x = 0, y = 0, lastX = null, speed = 0, tilt = 0, prev = performance.now();
+      addEventListener('pointermove', e => {
+        if (e.pointerType !== 'mouse') return;
+        x = e.clientX; y = e.clientY; c.style.display = 'block';
+      }, { passive: true });
+      document.documentElement.addEventListener('pointerleave', () => { c.style.display = 'none'; lastX = null; });
+      (function frame(now) {
+        const dt = Math.max(1, now - prev); prev = now;
+        speed = lastX === null ? 0 : (x - lastX) / dt; lastX = x;      // только по горизонтали
+        const target = Math.max(-35, Math.min(35, speed * 22));
+        tilt += (target - tilt) * Math.min(1, dt / 70);
+        const jitter = reduce ? 0 : STEPS[Math.floor(now / (1000 / 3.7)) % STEPS.length];
+        c.style.transform = `translate(${x - 10}px, ${y - 10}px) rotate(${tilt + jitter}deg)`;
+        requestAnimationFrame(frame);
+      })(prev);
     }
   </script>
 </body>
