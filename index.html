@@ -131,6 +131,28 @@
     .own-cursor, .own-cursor * { cursor:none !important; }
     #cursor { display:none; position:fixed; left:0; top:0; width:20px; height:20px; z-index:20; pointer-events:none; mix-blend-mode:difference; }
     #cursor svg { display:block; fill:none; stroke:#fff; stroke-width:3.4; }
+    /* плитка «Боты» и вторая страница */
+    main[hidden] { display:none; }
+    .nav { grid-column:1/-1; --c:var(--accent); }
+    main > a.tile.nav { min-height:100px; animation-delay:.65s, 1.2s; }
+    main#bots { grid-template-rows:none; grid-auto-rows:auto; }
+    main#bots > a.tile { grid-column:1/-1; min-height:118px; }
+    .fb { --c:#ff5c8a; } .cv { --c:#a78bfa; } .game { --c:#ffb020; }
+    h2 { font:700 2.6rem/1.1 Unbounded,system-ui,sans-serif; } h2 em { font-style:normal; color:var(--accent); }
+    .tile .ico.duo { fill:none; stroke:var(--c); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; overflow:visible; }
+    .tile.filled .ico.duo { fill:none; stroke:var(--on); }
+    .portal svg.duo { fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+    .duo g { transition:transform .3s cubic-bezier(.3,1.8,.5,1); }
+    .tile.hot .ia { transform:translate(1.5px,-1.5px); } .tile.hot .ib { transform:translate(-1.5px,1.5px); }
+    .tile.pop .ico.duo { animation:none; }
+    .tile.pop .ia { animation:ia .55s forwards; } .tile.pop .ib { animation:ib .55s forwards; }
+    @keyframes ia { 28% { transform:translate(-1px,1px); } 65% { transform:translate(5px,-5px) rotate(14deg); } 100% { transform:translate(3px,-3px) rotate(8deg); } }
+    @keyframes ib { 28% { transform:translate(1px,-1px); } 65% { transform:translate(-5px,5px) rotate(-14deg); } 100% { transform:translate(-3px,3px) rotate(-8deg); } }
+    .arrow.rev { scale:-1 1; }
+    .tile.hot .arrow .h1 { transform:translateX(24px); } .tile.hot .arrow .h2 { transform:translateX(-12px); }
+    .tile.pop .arrow .h1 { animation-name:go1; } .tile.pop .arrow .h2 { animation-name:go2; }
+    @keyframes go1 { 28% { transform:translateX(-18px); } 65% { transform:translateX(78px); } 100% { transform:translateX(54px); } }
+    @keyframes go2 { 28% { transform:translateX(18px); } 65% { transform:translateX(-52px) rotate(-8deg); } 100% { transform:translateX(-34px) rotate(-5deg); } }
   </style>
 </head>
 <body>
@@ -145,6 +167,14 @@
     <a class="tile gh" href="https://github.com/vexx-77" target="_blank" rel="noopener noreferrer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg><svg class="clip" viewBox="400 273 264 264" aria-hidden="true"><g class="h1"><path d="M494 341 527 311C549 291 591 290 618 316C644 343 644 385 620 411L594 440M532 406 562 374"/><path class="spark s1" d="M510 390 478 372M522 378 512 338M548 414 586 424"/></g><g class="h2"><path d="M469 368 441 397C416 424 416 467 442 494C469 520 510 520 537 498L567 470M500 436 532 406"/><path class="spark s2" d="M554 422 586 440M542 434 552 474M516 398 478 388"/></g><g class="burst"><circle class="flash" cx="532" cy="406" r="70"/><path d="M532 406 420 330M532 406 468 270M532 406 394 402M532 406 644 482M532 406 596 542M532 406 670 410"/></g></svg><span><b>GitHub</b><small>vexx-77</small></span></a>
     <a class="tile st" href="https://steamcommunity.com/profiles/76561199832278429/" target="_blank" rel="noopener noreferrer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z"/></svg><svg class="clip" viewBox="400 273 264 264" aria-hidden="true"><g class="h1"><path d="M494 341 527 311C549 291 591 290 618 316C644 343 644 385 620 411L594 440M532 406 562 374"/><path class="spark s1" d="M510 390 478 372M522 378 512 338M548 414 586 424"/></g><g class="h2"><path d="M469 368 441 397C416 424 416 467 442 494C469 520 510 520 537 498L567 470M500 436 532 406"/><path class="spark s2" d="M554 422 586 440M542 434 552 474M516 398 478 388"/></g><g class="burst"><circle class="flash" cx="532" cy="406" r="70"/><path d="M532 406 420 330M532 406 468 270M532 406 394 402M532 406 644 482M532 406 596 542M532 406 670 410"/></g></svg><span><b>Steam</b><small>Добавиться в друзья</small></span></a>
     <a class="tile bio" href="https://t.me/Vexx_Bio" target="_blank" rel="noopener noreferrer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg><svg class="clip" viewBox="400 273 264 264" aria-hidden="true"><g class="h1"><path d="M494 341 527 311C549 291 591 290 618 316C644 343 644 385 620 411L594 440M532 406 562 374"/><path class="spark s1" d="M510 390 478 372M522 378 512 338M548 414 586 424"/></g><g class="h2"><path d="M469 368 441 397C416 424 416 467 442 494C469 520 510 520 537 498L567 470M500 436 532 406"/><path class="spark s2" d="M554 422 586 440M542 434 552 474M516 398 478 388"/></g><g class="burst"><circle class="flash" cx="532" cy="406" r="70"/><path d="M532 406 420 330M532 406 468 270M532 406 394 402M532 406 644 482M532 406 596 542M532 406 670 410"/></g></svg><span><b>Био</b><small>@Vexx_Bio</small></span></a>
+    <a class="tile nav bots" href="#bots"><svg class="ico duo" viewBox="0 0 24 24" aria-hidden="true"><g class="ia"><path d="M12 7V4M12 3v.01M4 13v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2M9 11.5v.01M15 11.5v.01"/></g><g class="ib"><path d="M4 15v1a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4v-1M9 16h6"/></g></svg><svg class="clip arrow" viewBox="400 273 264 264" aria-hidden="true"><g class="h1"><path d="M532 406H620M570 344 634 406 570 468"/><path class="spark" d="M528 380 506 348M528 432 506 464"/></g><g class="h2"><path d="M440 406H532"/><path class="spark" d="M540 378 558 346M540 434 558 466"/></g><g class="burst"><circle class="flash" cx="532" cy="406" r="70"/><path d="M532 406 420 330M532 406 468 270M532 406 394 402M532 406 644 482M532 406 596 542M532 406 670 410"/></g></svg><span><b>Боты</b><small>Мои боты в Telegram</small></span></a>
+  </main>
+  <main id="bots" hidden>
+    <header class="hero"><h2>Боты<em>.</em></h2><p>Все в Telegram.</p></header>
+    <a class="tile fb" href="https://t.me/vexxFB_bot" target="_blank" rel="noopener noreferrer"><svg class="ico duo" viewBox="0 0 24 24" aria-hidden="true"><g class="ia"><path d="M3 4h12v9H8l-3 3v-3H3z"/></g><g class="ib"><path d="M18 9h3v9h-2v3l-3-3h-6v-2"/></g></svg><svg class="clip" viewBox="400 273 264 264" aria-hidden="true"><g class="h1"><path d="M494 341 527 311C549 291 591 290 618 316C644 343 644 385 620 411L594 440M532 406 562 374"/><path class="spark s1" d="M510 390 478 372M522 378 512 338M548 414 586 424"/></g><g class="h2"><path d="M469 368 441 397C416 424 416 467 442 494C469 520 510 520 537 498L567 470M500 436 532 406"/><path class="spark s2" d="M554 422 586 440M542 434 552 474M516 398 478 388"/></g><g class="burst"><circle class="flash" cx="532" cy="406" r="70"/><path d="M532 406 420 330M532 406 468 270M532 406 394 402M532 406 644 482M532 406 596 542M532 406 670 410"/></g></svg><span><b>Связь (если спамблок)</b><small>@vexxFB_bot</small></span></a>
+    <a class="tile cv" href="https://t.me/stickerstoFile_bot" target="_blank" rel="noopener noreferrer"><svg class="ico duo" viewBox="0 0 24 24" aria-hidden="true"><g class="ia"><path d="M4 11a8 8 0 0 1 14-4M19 3v5h-5"/></g><g class="ib"><path d="M20 13a8 8 0 0 1-14 4M5 21v-5h5"/></g></svg><svg class="clip" viewBox="400 273 264 264" aria-hidden="true"><g class="h1"><path d="M494 341 527 311C549 291 591 290 618 316C644 343 644 385 620 411L594 440M532 406 562 374"/><path class="spark s1" d="M510 390 478 372M522 378 512 338M548 414 586 424"/></g><g class="h2"><path d="M469 368 441 397C416 424 416 467 442 494C469 520 510 520 537 498L567 470M500 436 532 406"/><path class="spark s2" d="M554 422 586 440M542 434 552 474M516 398 478 388"/></g><g class="burst"><circle class="flash" cx="532" cy="406" r="70"/><path d="M532 406 420 330M532 406 468 270M532 406 394 402M532 406 644 482M532 406 596 542M532 406 670 410"/></g></svg><span><b>Конвертер всего во всё (почти)</b><small>@stickerstoFile_bot</small></span></a>
+    <a class="tile game" href="https://t.me/Wild_Telegram_Bot" target="_blank" rel="noopener noreferrer"><svg class="ico duo" viewBox="0 0 24 24" aria-hidden="true"><g class="ia"><path d="M4 14V7a3 3 0 0 1 3-3h7M9 9v.01M15 9v.01M12 12v.01"/></g><g class="ib"><path d="M20 10v7a3 3 0 0 1-3 3h-7M9 15v.01M15 15v.01"/></g></svg><svg class="clip" viewBox="400 273 264 264" aria-hidden="true"><g class="h1"><path d="M494 341 527 311C549 291 591 290 618 316C644 343 644 385 620 411L594 440M532 406 562 374"/><path class="spark s1" d="M510 390 478 372M522 378 512 338M548 414 586 424"/></g><g class="h2"><path d="M469 368 441 397C416 424 416 467 442 494C469 520 510 520 537 498L567 470M500 436 532 406"/><path class="spark s2" d="M554 422 586 440M542 434 552 474M516 398 478 388"/></g><g class="burst"><circle class="flash" cx="532" cy="406" r="70"/><path d="M532 406 420 330M532 406 468 270M532 406 394 402M532 406 644 482M532 406 596 542M532 406 670 410"/></g></svg><span><b>Игровой для групп</b><small>@Wild_Telegram_Bot</small></span></a>
+    <a class="tile nav back" href="#"><svg class="ico duo" viewBox="0 0 24 24" aria-hidden="true"><g class="ia"><path d="M4 11 12 4l8 7"/></g><g class="ib"><path d="M6 13v7h12v-7"/></g></svg><svg class="clip arrow rev" viewBox="400 273 264 264" aria-hidden="true"><g class="h1"><path d="M532 406H620M570 344 634 406 570 468"/><path class="spark" d="M528 380 506 348M528 432 506 464"/></g><g class="h2"><path d="M440 406H532"/><path class="spark" d="M540 378 558 346M540 434 558 466"/></g><g class="burst"><circle class="flash" cx="532" cy="406" r="70"/><path d="M532 406 420 330M532 406 468 270M532 406 394 402M532 406 644 482M532 406 596 542M532 406 670 410"/></g></svg><span><b>Назад</b><small>На главную</small></span></a>
   </main>
   <script>
     const av = document.getElementById('avatar'), img = av.querySelector('img');
@@ -167,7 +197,7 @@
       p.className = 'portal'; p.setAttribute('aria-hidden', 'true');
       p.style.background = css.getPropertyValue('--c'); p.style.color = css.getPropertyValue('--on');
       const icon = el.querySelector('.ico').cloneNode(true), name = document.createElement('div');
-      icon.removeAttribute('class'); name.textContent = el.querySelector('b').textContent;
+      icon.classList.remove('ico'); name.textContent = el.querySelector('b').textContent;
       const bg = document.createElement('i');
       bg.style.background = p.style.background; p.style.background = 'none';
       p.append(bg, icon, name); document.body.append(p);
@@ -226,9 +256,12 @@
       })(start);
       let p; setTimeout(() => p = portal(el), LINE + FILL + 140);
       setTimeout(() => {
+        const done = () => { p?.close(); cv.remove(); el.classList.remove('filled', 'pop', 'hot'); };
+        const to = el.getAttribute('href');
+        if (to.startsWith('#')) { location.hash = to; route(); done(); return; }
         const w = window.open(el.href, '_blank');
         if (w) w.opener = null; else location.href = el.href;
-        setTimeout(() => { p?.close(); cv.remove(); el.classList.remove('filled', 'pop'); }, 500);
+        setTimeout(done, 500);
       }, GO);
     }));
     // наведение или касание: плитка растёт внутрь сетки, цепь надламывается
@@ -275,6 +308,14 @@
         requestAnimationFrame(frame);
       })(prev);
     }
+    // две страницы в одном файле: #bots и главная
+    function route() {
+      const bots = location.hash === '#bots';
+      document.querySelectorAll('main').forEach(m => m.hidden = (m.id === 'bots') !== bots);
+      document.querySelectorAll('.tile.hot').forEach(t => t.classList.remove('hot'));
+      scrollTo(0, 0);
+    }
+    addEventListener('hashchange', route); route();
   </script>
 </body>
 </html>
