@@ -210,20 +210,32 @@
       const ease = 'cubic-bezier(.7,0,.2,1)';
       const round = `${28 * p.offsetWidth / r.width}px / ${28 * p.offsetHeight / r.height}px`;   // углы как у кнопки
       bg.animate([{ transform: from, borderRadius: round }, { transform: 'none', borderRadius: '0px' }], { duration: 360, easing: ease, fill: 'both' });
-      const pairs = [[el.querySelector('.ico'), icon], [el.querySelector('b'), name]].map(([src, n]) => {
+      const flight = tile => [[tile.querySelector('.ico'), icon], [tile.querySelector('b'), name]].map(([src, n]) => {
         const range = document.createRange(); range.selectNodeContents(src);   // у названия берём ширину самого текста
         const s = n === name ? range.getBoundingClientRect() : src.getBoundingClientRect(), t = n.getBoundingClientRect();
         const k = n === name ? parseFloat(getComputedStyle(src).fontSize) / parseFloat(getComputedStyle(n).fontSize) : s.width / t.width;
         const home = `translate(${s.left + s.width / 2 - t.left - t.width / 2}px,${s.top + s.height / 2 - t.top - t.height / 2}px) scale(${k})`;
         return [n, home];
       });
+      const pairs = flight(el);
       el.classList.add('sent');
       const fly = 'cubic-bezier(.6,0,.15,1.12)';
       pairs.forEach(([n, home], i) => n.animate([{ transform: home }, { transform: 'none' }], { duration: 520, delay: i * 40, easing: fly, fill: 'both' }));
-      p.close = () => {
-        bg.animate([{ transform: 'none', borderRadius: '0px' }, { transform: from, borderRadius: round }], { duration: 380, delay: 60, easing: ease, fill: 'forwards' });
-        const back = pairs.map(([n, home]) => n.animate([{ transform: 'none' }, { transform: home }], { duration: 420, easing: ease, fill: 'forwards' }));
-        setTimeout(() => { el.classList.remove('sent'); p.remove(); }, 450);
+      // закрытие обратно в кнопку: в ту же самую или в кнопку возврата на другой странице
+      p.close = (to = el) => {
+        let home = from, corner = round, back = pairs;
+        if (to !== el) {
+          pairs.forEach(([n]) => n.getAnimations().forEach(a => a.cancel()));
+          icon.innerHTML = to.querySelector('.ico').innerHTML; name.textContent = to.querySelector('b').textContent;
+          [icon, name].forEach(n => n.animate([{ opacity: 0 }, { opacity: 1 }], 200));
+          const t = to.getBoundingClientRect();
+          home = `translate(${t.left}px,${t.top}px) scale(${t.width / p.offsetWidth},${t.height / p.offsetHeight})`;
+          corner = `${28 * p.offsetWidth / t.width}px / ${28 * p.offsetHeight / t.height}px`;
+          back = flight(to); to.classList.add('sent'); el.classList.remove('sent');
+        }
+        bg.animate([{ transform: 'none', borderRadius: '0px' }, { transform: home, borderRadius: corner }], { duration: 380, delay: 60, easing: ease, fill: 'forwards' });
+        back.forEach(([n, end]) => n.animate([{ transform: 'none' }, { transform: end }], { duration: 420, easing: ease, fill: 'forwards' }));
+        setTimeout(() => { to.classList.remove('sent'); p.remove(); }, 450);
       };
       return p;
     }
@@ -276,7 +288,14 @@
       setTimeout(() => {
         const done = () => { p?.close(); cv.remove(); el.classList.remove('filled', 'pop', 'hot', 'sent'); };
         const to = el.getAttribute('href');
-        if (to.startsWith('#')) { location.hash = to; route(); p?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' }); setTimeout(() => { p?.remove(); p = null; done(); }, 250); return; }
+        if (to.startsWith('#')) {
+          // под порталом меняем страницу и сворачиваем его в кнопку обратного перехода
+          const target = document.querySelector(to === '#bots' ? '.tile.back' : '.tile.bots');
+          target.style.animation = 'none';   // чтобы кнопка не «въезжала», пока в неё летят
+          location.hash = to; route(); cv.remove(); el.classList.remove('filled', 'pop', 'hot', 'sent');
+          target.scrollIntoView({ block: 'nearest' });
+          p?.close(target); p = null; return;
+        }
         const w = window.open(el.href, '_blank');
         if (w) w.opener = null; else location.href = el.href;
         setTimeout(done, 500);
