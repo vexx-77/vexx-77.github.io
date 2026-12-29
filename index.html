@@ -127,8 +127,9 @@
     .portal i { position:absolute; inset:0; transform-origin:0 0; will-change:transform; }
     .portal svg, .portal div { position:relative; }
     .own-cursor, .own-cursor * { cursor:none !important; }
-    #cursor { display:none; position:fixed; left:0; top:0; width:20px; height:20px; z-index:20; pointer-events:none; mix-blend-mode:difference; }
-    #cursor svg { display:block; fill:none; stroke:#fff; stroke-width:3.4; }
+    #cursor { display:none; position:fixed; inset:0; width:100%; height:100%; z-index:20; pointer-events:none; overflow:visible; filter:drop-shadow(0 0 2px #0e0e11); }
+    #cursor path { fill:none; stroke:var(--accent); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+    #cursor circle { fill:var(--accent); }
     /* плитка «Боты» и вторая страница */
     main[hidden] { display:none; }
     .nav { grid-column:1/-1; --c:var(--accent); }
@@ -302,27 +303,58 @@
     addEventListener('touchmove', move, { passive: true });
     addEventListener('touchend', end); addEventListener('touchcancel', end);
 
-    // курсор-крестик (только мышь)
+    // курсор-прицел (только мышь): точка + уголки, обхватывают кнопку, после долгой тряски крутятся по инерции
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-      const c = document.body.appendChild(document.createElement('div'));
-      c.id = 'cursor'; c.setAttribute('aria-hidden', 'true');
-      c.innerHTML = '<svg viewBox="0 0 20 20"><path d="M3 3 17 17M17 3 3 17"/></svg>';
+      const NS = 'http://www.w3.org/2000/svg', svg = document.body.appendChild(document.createElementNS(NS, 'svg'));
+      svg.id = 'cursor'; svg.setAttribute('aria-hidden', 'true');
+      svg.innerHTML = '<path/><circle r="3.5"/>';
+      const [frame, dot] = svg.children, R = 13;
       document.documentElement.classList.add('own-cursor');
-      const STEPS = [0, 10, 0, -12];
-      let x = 0, y = 0, lastX = null, speed = 0, tilt = 0, prev = performance.now();
+      let x = 0, y = 0, lastX = null, prev = performance.now(), h = 0, tilt = 0, press = 0;
+      let shake = 0, slow = 0, lastV = 0, free = false, spin = 0, om = 0, ox = 0, ov = 0, rect = null;
       addEventListener('pointermove', e => {
         if (e.pointerType !== 'mouse') return;
-        x = e.clientX; y = e.clientY; c.style.display = 'block';
+        x = e.clientX; y = e.clientY; svg.style.display = 'block';
       }, { passive: true });
-      document.documentElement.addEventListener('pointerleave', () => { c.style.display = 'none'; lastX = null; });
-      (function frame(now) {
-        const dt = Math.max(1, now - prev); prev = now;
-        speed = lastX === null ? 0 : (x - lastX) / dt; lastX = x;      // только по горизонтали
-        const target = Math.max(-35, Math.min(35, speed * 22));
-        tilt += (target - tilt) * Math.min(1, dt / 70);
-        const jitter = reduce ? 0 : STEPS[Math.floor(now / (1000 / 3.7)) % STEPS.length];
-        c.style.transform = `translate(${x - 10}px, ${y - 10}px) rotate(${tilt + jitter}deg)`;
-        requestAnimationFrame(frame);
+      addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') press = 1; });
+      document.documentElement.addEventListener('pointerleave', () => { svg.style.display = 'none'; lastX = null; });
+      (function loop(now) {
+        const dt = Math.min(.034, Math.max(.001, (now - prev) / 1000)); prev = now;
+        const v = lastX === null ? 0 : (x - lastX) / dt; lastX = x;
+        const k = n => 1 - Math.pow(1 - n, dt * 60);
+        const el = document.elementFromPoint(x, y)?.closest('.tile');
+        if (el) rect = el.getBoundingClientRect();
+        h += ((el ? 1 : 0) - h) * k(.18); press = Math.max(0, press - dt * 4);
+        if (!reduce) {
+          tilt += (Math.max(-.6, Math.min(.6, v / 2600)) - tilt) * k(.22);
+          if (Math.abs(v) > 900) { shake += dt; slow = 0; lastV = v; }
+          else {
+            slow += dt;
+            if (slow > .07 && Math.abs(v) < 120 && shake >= 1.6 && !free) {   // резкий тормоз: инерция
+              free = true; spin = tilt; om = Math.sign(lastV) * Math.min(26, Math.abs(lastV) / 190); ov = lastV * .12; tilt = 0; shake = 0;
+            }
+            if (slow > .25) shake = 0;
+          }
+          if (free) {
+            om -= (1.7 * om + 3 * Math.sign(om)) * dt;
+            if (Math.abs(om) < 6) {
+              const q = Math.PI / 2, to = Math.round(spin / q) * q;
+              om += (-70 * (spin - to) - 3.5 * om) * dt;
+              if (Math.abs(om) < .08 && Math.abs(spin - to) < .01) { free = false; om = 0; spin = 0; }
+            }
+            spin += om * dt;
+          }
+          ov += (-240 * ox - 13 * ov) * dt; ox += ov * dt;
+        }
+        // квадрат не выходит за экран, точка идёт за мышью
+        const r = R * (1 + Math.min(.45, Math.abs(om) / 55)), lim = r * 1.4;
+        const qx = Math.max(lim, Math.min(innerWidth - lim, x + ox)), qy = Math.max(lim, Math.min(innerHeight - lim, y));
+        const m = (from, to) => from + (to - from) * h, pad = 9 - 8 * Math.sin(press * Math.PI), box = rect || { left: x, right: x, top: y, bottom: y };
+        const x0 = m(qx - r, box.left - pad), y0 = m(qy - r, box.top - pad), x1 = m(qx + r, box.right + pad), y1 = m(qy + r, box.bottom + pad), s = m(8, 22);
+        frame.setAttribute('d', `M${x0} ${y0 + s}V${y0}H${x0 + s}M${x1 - s} ${y0}H${x1}V${y0 + s}M${x0} ${y1 - s}V${y1}H${x0 + s}M${x1 - s} ${y1}H${x1}V${y1 - s}`);
+        frame.setAttribute('transform', `rotate(${(free ? spin : tilt) * (1 - h) * 180 / Math.PI} ${(x0 + x1) / 2} ${(y0 + y1) / 2})`);
+        dot.setAttribute('cx', x); dot.setAttribute('cy', y);
+        requestAnimationFrame(loop);
       })(prev);
     }
     // две страницы в одном файле: #bots и главная
