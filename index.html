@@ -311,7 +311,7 @@
       const [frame, dot] = svg.children, R = 13;
       document.documentElement.classList.add('own-cursor');
       let x = 0, y = 0, lastX = null, prev = performance.now(), h = 0, tilt = 0, press = 0;
-      let shake = 0, slow = 0, lastV = 0, free = false, spin = 0, om = 0, ox = 0, ov = 0, rect = null;
+      let since = 0, fast = 0, turns = 0, slow = 0, lastV = 0, ha = 0, ra = null, free = false, spin = 0, om = 0, ox = 0, ov = 0, rect = null;
       addEventListener('pointermove', e => {
         if (e.pointerType !== 'mouse') return;
         x = e.clientX; y = e.clientY; svg.style.display = 'block';
@@ -319,21 +319,23 @@
       addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') press = 1; });
       document.documentElement.addEventListener('pointerleave', () => { svg.style.display = 'none'; lastX = null; });
       (function loop(now) {
-        const dt = Math.min(.034, Math.max(.001, (now - prev) / 1000)); prev = now;
-        const v = lastX === null ? 0 : (x - lastX) / dt; lastX = x;
+        const real = Math.max(.001, (now - prev) / 1000), dt = Math.min(.034, real); prev = now;
+        const v = lastX === null ? 0 : (x - lastX) / real; lastX = x;
         const k = n => 1 - Math.pow(1 - n, dt * 60);
         const el = document.elementFromPoint(x, y)?.closest('.tile');
         if (el) rect = el.getBoundingClientRect();
         h += ((el ? 1 : 0) - h) * k(.18); press = Math.max(0, press - dt * 4);
         if (!reduce) {
           tilt += (Math.max(-.6, Math.min(.6, v / 2600)) - tilt) * k(.22);
-          if (Math.abs(v) > 900) { shake += dt; slow = 0; lastV = v; }
-          else {
-            slow += dt;
-            if (slow > .07 && Math.abs(v) < 120 && shake >= 1.6 && !free) {   // резкий тормоз: инерция
-              free = true; spin = tilt; om = Math.sign(lastV) * Math.min(26, Math.abs(lastV) / 190); ov = lastV * .12; tilt = 0; shake = 0;
+          if (Math.abs(v) > 700) {
+            if (!since) { since = now; turns = 0; } else if (Math.sign(v) !== Math.sign(lastV)) turns++;
+            fast = now; slow = 0; lastV = v;
+          } else {
+            slow += real;
+            if (since && slow > .07 && Math.abs(v) < 120 && fast - since >= 1700 && turns >= 4 && !free) {   // резкий тормоз: инерция
+              free = true; spin = tilt; om = Math.sign(lastV) * Math.min(26, Math.max(14, Math.abs(lastV) / 120)); ov = lastV * .12; tilt = 0; since = 0;
             }
-            if (slow > .25) shake = 0;
+            if (slow > .25) since = 0;
           }
           if (free) {
             om -= (1.7 * om + 3 * Math.sign(om)) * dt;
@@ -351,8 +353,20 @@
         const qx = Math.max(lim, Math.min(innerWidth - lim, x + ox)), qy = Math.max(lim, Math.min(innerHeight - lim, y));
         const m = (from, to) => from + (to - from) * h, pad = 9 - 8 * Math.sin(press * Math.PI), box = rect || { left: x, right: x, top: y, bottom: y };
         const x0 = m(qx - r, box.left - pad), y0 = m(qy - r, box.top - pad), x1 = m(qx + r, box.right + pad), y1 = m(qy + r, box.bottom + pad), s = m(8, 22);
-        frame.setAttribute('d', `M${x0} ${y0 + s}V${y0}H${x0 + s}M${x1 - s} ${y0}H${x1}V${y0 + s}M${x0} ${y1 - s}V${y1}H${x0 + s}M${x1 - s} ${y1}H${x1}V${y1 - s}`);
-        frame.setAttribute('transform', `rotate(${(free ? spin : tilt) * (1 - h) * 180 / Math.PI} ${(x0 + x1) / 2} ${(y0 + y1) / 2})`);
+        const av = document.elementFromPoint(x, y)?.closest('.ava');
+        if (av) ra = av.getBoundingClientRect();
+        ha += ((av ? 1 : 0) - ha) * k(.16);
+        const c = ra ? { x: ra.left + ra.width / 2, y: ra.top + ra.height / 2, half: (ra.width / 2 + 20) / Math.SQRT2 } : { x, y, half: R };
+        const turn = reduce ? 0 : now / 1000 * 2.2, cos = Math.cos(turn), sin = Math.sin(turn);
+        // уголки не меняют форму: над аватаркой квадрат из них крутится вокруг неё
+        frame.setAttribute('d', [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dy]) => {
+          const px = dx < 0 ? x0 : x1, py = dy < 0 ? y0 : y1;
+          return [[0, s], [0, 0], [s, 0]].map(([ax, ay], i) => {
+            const bx = px - dx * ax, by = py - dy * ay, qx = dx * (c.half - ax), qy = dy * (c.half - ay);
+            return `${i ? 'L' : 'M'}${bx + (c.x + qx * cos - qy * sin - bx) * ha} ${by + (c.y + qx * sin + qy * cos - by) * ha}`;
+          }).join('');
+        }).join(''));
+        frame.setAttribute('transform', `rotate(${(free ? spin : tilt) * (1 - h) * (1 - ha) * 180 / Math.PI} ${(x0 + x1) / 2} ${(y0 + y1) / 2})`);
         dot.setAttribute('cx', x); dot.setAttribute('cy', y);
         requestAnimationFrame(loop);
       })(prev);
