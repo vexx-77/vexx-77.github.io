@@ -80,7 +80,6 @@
     #avatar { z-index:1; border:3px solid var(--card); background:var(--card); }
     main { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto 140px 140px 140px; transition:grid-template-columns .4s cubic-bezier(.2,.8,.2,1), grid-template-rows .4s cubic-bezier(.2,.8,.2,1); }
     main > a.tile { min-height:0; gap:8px; }
-    main:has(> .tile:is(.hot,.pop)) > .tile:not(.hot,.pop) { transform:scale(.975); }
     .clip { width:20px; height:20px; justify-self:end; opacity:.7; overflow:visible; fill:none; stroke:currentColor; stroke-width:24; stroke-linecap:round; stroke-linejoin:round; }
     .clip g { transition:transform .45s cubic-bezier(.2,.8,.2,1); }
     .h1 { transform-origin:590px 345px; } .h2 { transform-origin:475px 465px; }
@@ -112,18 +111,17 @@
     @keyframes show { 0%,70% { opacity:1; } 100% { opacity:0; } }
     @keyframes fly { from { stroke-dashoffset:0; } to { stroke-dashoffset:-190; } }
     @keyframes flash { from { transform:scale(.2); opacity:.9; } to { transform:scale(1.6); opacity:0; } }
-    @media (hover:hover) {
     main:has(> .tg:is(.hot,.pop)) { grid-template-rows:auto 154px 133px 133px; }
     main:has(> :is(.dc,.gh):is(.hot,.pop)) { grid-template-rows:auto 133px 154px 133px; }
     main:has(> :is(.st,.bio):is(.hot,.pop)) { grid-template-rows:auto 133px 133px 154px; }
     main:has(> :is(.dc,.st):is(.hot,.pop)) { grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); }
     main:has(> :is(.gh,.bio):is(.hot,.pop)) { grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); }
-    }
-    @media (hover:none) {
-      main { transition:none; }
-      .tile.hot { transform:scale(1.05); }
-      main:has(> .tile:is(.hot,.pop)) > .tile:not(.hot,.pop) { transform:scale(.95); }
-    }
+    main:has(> .nav:is(.hot,.pop)) { grid-template-rows:auto 133px 133px 133px; }
+    main > a.tile.nav { transition:min-height .4s cubic-bezier(.2,.8,.2,1), transform .2s, color .2s; }
+    main > a.tile.nav:is(.hot,.pop) { min-height:121px; }
+    main#bots > a.tile { transition:min-height .4s cubic-bezier(.2,.8,.2,1), transform .2s, color .2s; }
+    main#bots:has(> .tile:is(.hot,.pop)) > .tile:not(.hot,.pop) { min-height:112px; }
+    main#bots > a.tile:is(.hot,.pop) { min-height:136px; }
     body { overscroll-behavior:none; }
     html { overscroll-behavior:none; }
     .portal i { position:absolute; inset:0; transform-origin:0 0; will-change:transform; }
@@ -157,6 +155,8 @@
     @keyframes shoot { 0% { transform:none; opacity:1; } 30% { transform:translateX(-60px) scale(.78,1.15); animation-timing-function:cubic-bezier(.7,0,1,.5); }
       55% { transform:translateX(150px) scale(1.35,.75); opacity:0; } 56% { transform:translateX(-170px) scale(1.35,.75); opacity:0; animation-timing-function:cubic-bezier(.2,.8,.3,1); }
       82% { transform:translateX(22px) scale(1.06,.96); opacity:1; } 100% { transform:none; opacity:1; } }
+    .tile.sent .ico, .tile.sent b { visibility:hidden; }
+    .portal { padding:24px; text-align:center; font:700 1.6rem Manrope,system-ui,sans-serif; }
   </style>
 </head>
 <body>
@@ -207,20 +207,33 @@
       p.append(bg, icon, name); document.body.append(p);
       const from = `translate(${r.left}px,${r.top}px) scale(${r.width / p.offsetWidth},${r.height / p.offsetHeight})`;
       const ease = 'cubic-bezier(.7,0,.2,1)';
-      bg.animate([{ transform: from }, { transform: 'none' }], { duration: 360, easing: ease, fill: 'both' });
-      [icon, name].forEach((n, i) => n.animate([{ opacity: 0, transform: 'translateY(24px) scale(.7)' }, { opacity: 1, transform: 'none' }],
-        { duration: 300, delay: 60 + i * 50, easing: 'cubic-bezier(.2,.9,.3,1.3)', fill: 'both' }));
-      p.close = () => p.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' }).onfinish = () => p.remove();
+      const round = `${28 * p.offsetWidth / r.width}px / ${28 * p.offsetHeight / r.height}px`;   // углы как у кнопки
+      bg.animate([{ transform: from, borderRadius: round }, { transform: 'none', borderRadius: '0px' }], { duration: 360, easing: ease, fill: 'both' });
+      const pairs = [[el.querySelector('.ico'), icon], [el.querySelector('b'), name]].map(([src, n]) => {
+        const range = document.createRange(); range.selectNodeContents(src);   // у названия берём ширину самого текста
+        const s = n === name ? range.getBoundingClientRect() : src.getBoundingClientRect(), t = n.getBoundingClientRect();
+        const k = n === name ? parseFloat(getComputedStyle(src).fontSize) / parseFloat(getComputedStyle(n).fontSize) : s.width / t.width;
+        const home = `translate(${s.left + s.width / 2 - t.left - t.width / 2}px,${s.top + s.height / 2 - t.top - t.height / 2}px) scale(${k})`;
+        return [n, home];
+      });
+      el.classList.add('sent');
+      const fly = 'cubic-bezier(.6,0,.15,1.12)';
+      pairs.forEach(([n, home], i) => n.animate([{ transform: home }, { transform: 'none' }], { duration: 520, delay: i * 40, easing: fly, fill: 'both' }));
+      p.close = () => {
+        bg.animate([{ transform: 'none', borderRadius: '0px' }, { transform: from, borderRadius: round }], { duration: 380, delay: 60, easing: ease, fill: 'forwards' });
+        const back = pairs.map(([n, home]) => n.animate([{ transform: 'none' }, { transform: home }], { duration: 420, easing: ease, fill: 'forwards' }));
+        setTimeout(() => { el.classList.remove('sent'); p.remove(); }, 450);
+      };
       return p;
     }
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) return;
       document.querySelectorAll('.portal, .tile canvas').forEach(n => n.remove());
-      document.querySelectorAll('.tile').forEach(t => t.classList.remove('filled', 'pop', 'hot'));
+      document.querySelectorAll('.tile').forEach(t => t.classList.remove('filled', 'pop', 'hot', 'sent'));
     });
-    addEventListener('pageshow', e => e.persisted && document.querySelectorAll('.portal, .tile canvas').forEach(n => n.remove()));
+    addEventListener('pageshow', e => e.persisted && (document.querySelectorAll('.portal, .tile canvas').forEach(n => n.remove()), document.querySelectorAll('.tile').forEach(t => t.classList.remove('filled', 'pop', 'hot', 'sent'))));
     // линии из точки нажатия -> удар о стенки -> заливка от стенок -> переход
-    const LINE = 160, FILL = 260, GO = 1040;
+    const LINE = 160, FILL = 260, GO = 1300;
     document.querySelectorAll('.tile').forEach(el => el.addEventListener('click', e => {
       if (reduce || e.ctrlKey || e.metaKey || e.shiftKey) return;
       e.preventDefault();
@@ -260,9 +273,9 @@
       })(start);
       let p; setTimeout(() => p = portal(el), LINE + FILL + 140);
       setTimeout(() => {
-        const done = () => { p?.close(); cv.remove(); el.classList.remove('filled', 'pop', 'hot'); };
+        const done = () => { p?.close(); cv.remove(); el.classList.remove('filled', 'pop', 'hot', 'sent'); };
         const to = el.getAttribute('href');
-        if (to.startsWith('#')) { location.hash = to; route(); done(); return; }
+        if (to.startsWith('#')) { location.hash = to; route(); p?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' }); setTimeout(() => { p?.remove(); p = null; done(); }, 250); return; }
         const w = window.open(el.href, '_blank');
         if (w) w.opener = null; else location.href = el.href;
         setTimeout(done, 500);
